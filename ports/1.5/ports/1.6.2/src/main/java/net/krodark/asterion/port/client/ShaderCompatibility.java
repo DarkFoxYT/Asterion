@@ -1,19 +1,48 @@
 package net.krodark.asterion.port.client;
 
-import net.krodark.asterion.Asterion;
-import net.minecraft.client.Minecraft;
 import java.lang.reflect.Method;
 
 /** Optional shader APIs; never change the player's selected pack or saved settings. */
 public final class ShaderCompatibility {
     private static final Probe IRIS = iris();
     private static final Probe OPTIFINE = optifine();
+    private static final boolean DISTANT_HORIZONS = present("com.seibel.distanthorizons.api.DhApi");
+    private static final Probe VIVECRAFT = vivecraft();
     private ShaderCompatibility() {}
 
     public static boolean externalShadersActive() {
-        var level = Minecraft.getInstance().level;
-        if (level != null && level.dimension().equals(Asterion.ASTERION_LEVEL)) return false;
         return IRIS.active() || OPTIFINE.active();
+    }
+
+    public static boolean vrActive() {
+        return VIVECRAFT.active();
+    }
+
+    public static boolean usesExternalWorldRendering() {
+        return vrActive() || externalShadersActive();
+    }
+
+    public static boolean canIsolateMazeShaders() {
+        // These renderers use Iris's pipeline for LOD rendering or stereo passes.
+        return !DISTANT_HORIZONS && !vrActive();
+    }
+
+    private static boolean present(String className) {
+        try {
+            Class.forName(className, false, ShaderCompatibility.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError absent) {
+            return false;
+        }
+    }
+
+    private static Probe vivecraft() {
+        try {
+            Class<?> api = Class.forName("org.vivecraft.api.client.VRClientAPI");
+            return new Probe(api.getMethod("instance").invoke(null), api.getMethod("isVRActive"));
+        } catch (ReflectiveOperationException | LinkageError unavailable) {
+            return new Probe(null, null);
+        }
     }
 
     private static Probe iris() {

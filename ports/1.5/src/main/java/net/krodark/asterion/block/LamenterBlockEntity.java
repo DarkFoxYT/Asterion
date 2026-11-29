@@ -80,9 +80,10 @@ public final class LamenterBlockEntity extends net.krodark.asterion.port.compat.
 
     private BlockPos findBrazier(ServerLevel level, BlockPos pos, Direction facing) {
         cursor.set(pos).move(facing);
+        var chunk = level.getChunkSource().getChunkNow(cursor.getX() >> 4, cursor.getZ() >> 4);
+        if (chunk == null) return null;
         for (int down = 0; down <= TEAR_REACH; down++, cursor.move(Direction.DOWN)) {
-            if (!level.getChunkSource().hasChunk(cursor.getX() >> 4, cursor.getZ() >> 4)) return null;
-            BlockState candidate = level.getBlockState(cursor);
+            BlockState candidate = chunk.getBlockState(cursor);
             if (candidate.is(Asterion.GREEK_BRAZIER))
                 return candidate.getValue(BlockStateProperties.LIT) ? cursor : null;
 

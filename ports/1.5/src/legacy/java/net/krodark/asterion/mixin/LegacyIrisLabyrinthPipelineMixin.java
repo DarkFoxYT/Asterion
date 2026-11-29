@@ -2,6 +2,7 @@ package net.krodark.asterion.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.krodark.asterion.port.client.ShaderCompatibility;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -22,7 +23,7 @@ public abstract class LegacyIrisLabyrinthPipelineMixin {
 
     @Inject(method = "preparePipeline", at = @At("HEAD"))
     private void asterion$refreshWorldSettings(@Coerce Object dimension, CallbackInfoReturnable<Object> callback) {
-        boolean maze = asterion$isMaze(dimension);
+        boolean maze = ShaderCompatibility.canIsolateMazeShaders() && asterion$isMaze(dimension);
         // Vanilla and shader pipelines use different Sodium vertex formats. Rebuild
         // across the boundary so Iris reapplies settings and reloads chunk shaders.
         if (asterion$previousMaze != null && asterion$previousMaze != maze) destroyPipeline();
@@ -32,15 +33,15 @@ public abstract class LegacyIrisLabyrinthPipelineMixin {
     @WrapOperation(method = "preparePipeline", at = @At(value = "INVOKE", target =
             "Ljava/util/function/Function;apply(Ljava/lang/Object;)Ljava/lang/Object;"))
     private Object asterion$authoredDimension(Function<?, ?> factory, Object dimension, Operation<Object> original) {
-        if (!asterion$isMaze(dimension)) return original.call(factory, dimension);
+        if (!Boolean.TRUE.equals(asterion$previousMaze)) return original.call(factory, dimension);
         // Optional dependency: construct Iris/Oculus's own shader-disabled pipeline
         // once per dimension. Its manager retains responsibility for caches/reloads.
         String prefix = factory.getClass().getName().startsWith("net.coderbot.")
                 ? "net.coderbot.iris" : "net.irisshaders.iris";
         try {
             return Class.forName(prefix + ".pipeline.VanillaRenderingPipeline").getConstructor().newInstance();
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot isolate Asterion's dimension from the shader pack", failure);
+        } catch (ReflectiveOperationException | LinkageError failure) {
+            return original.call(factory, dimension);
         }
     }
     @Unique private Object asterion$mazeDimension;
@@ -53,7 +54,7 @@ public abstract class LegacyIrisLabyrinthPipelineMixin {
                 asterion$mazeDimension = dimension.getClass().getConstructor(String.class, String.class)
                         .newInstance("asterion", "labyrinth");
             } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Cannot identify the labyrinth shader dimension", failure);
+                return false;
             }
         }
         return asterion$mazeDimension.equals(dimension);

@@ -48,7 +48,7 @@ public final class HeldItemDynamicLights {
 
     public static void tick(Minecraft client) {
         AsterionConfig config = AsterionConfig.INSTANCE;
-        if (!config.dynamicLightsEnabled || ShaderCompatibility.externalShadersActive()
+        if (!config.dynamicLightsEnabled || ShaderCompatibility.usesExternalWorldRendering()
                 || client.level == null || client.player == null) {
             clear();
             return;
@@ -126,7 +126,7 @@ public final class HeldItemDynamicLights {
 
     public static void renderFrame(Minecraft client, float partialTick) {
         AsterionConfig config = AsterionConfig.INSTANCE;
-        if (!config.dynamicLightsEnabled || ShaderCompatibility.externalShadersActive()
+        if (!config.dynamicLightsEnabled || ShaderCompatibility.usesExternalWorldRendering()
                 || client.level == null || client.player == null) {
             if (!ACTIVE_LIGHTS.isEmpty()) clear();
             return;

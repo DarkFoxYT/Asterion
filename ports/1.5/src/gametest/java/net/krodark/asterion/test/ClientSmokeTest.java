@@ -15,6 +15,7 @@ public final class ClientSmokeTest implements ClientModInitializer {
     private final java.util.List<Double> frameTimes = new java.util.ArrayList<>();
     private static org.lwjgl.opengl.GLDebugMessageCallback debugCallback;
     private boolean started;
+    private final PortalAndRecipeRegression portalAndRecipe = new PortalAndRecipeRegression();
     private final long deadline = System.nanoTime() + 480_000_000_000L;
 
     @Override public void onInitializeClient() {
@@ -82,6 +83,7 @@ public final class ClientSmokeTest implements ClientModInitializer {
         }
         if (client.level == null || client.player == null || client.getSingleplayerServer() == null) return;
         worldTicks++;
+        if (Boolean.getBoolean("asterion.portalRecipeSmoke")) return;
         if (Boolean.getBoolean("asterion.enchantmentSmoke")) {
             if (worldTicks == 20) client.getSingleplayerServer().execute(() ->
                     EnchantmentRegression.run(client.getSingleplayerServer().getPlayerList().getPlayers().get(0)));

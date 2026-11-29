@@ -1095,7 +1095,9 @@ public class Asterion implements ModInitializer {
                 WorldGenerator.prepareRapidRespawn(player);
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            handler.getPlayer().awardRecipes(server.getRecipeManager().getRecipes());
+            handler.getPlayer().awardRecipes(server.getRecipeManager().getRecipes().stream()
+                    .filter(recipe -> MOD_ID.equals(recipe.id().identifier().getNamespace()))
+                    .toList());
             net.krodark.asterion.effect.GreekFireBurn.clearLegacyScar(handler.getPlayer());
             WorldGenerator.playerConnected(handler.getPlayer());
             QueenBeetleEntity.syncActiveQuest(handler.getPlayer());

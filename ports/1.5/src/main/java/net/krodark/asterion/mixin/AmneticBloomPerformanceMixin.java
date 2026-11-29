@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public abstract class AmneticBloomPerformanceMixin {
     @org.spongepowered.asm.mixin.injection.Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void asterion$externalBloom(org.spongepowered.asm.mixin.injection.callback.CallbackInfo callback) {
-        if (net.krodark.asterion.port.client.ShaderCompatibility.externalShadersActive()) callback.cancel();
+        if (net.krodark.asterion.port.client.ShaderCompatibility.usesExternalWorldRendering()) callback.cancel();
     }
 
     @WrapOperation(method = "render", at = @At(value = "INVOKE",

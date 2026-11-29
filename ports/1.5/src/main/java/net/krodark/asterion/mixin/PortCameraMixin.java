@@ -1,5 +1,6 @@
 package net.krodark.asterion.mixin;
 
+import net.krodark.asterion.port.client.ShaderCompatibility;
 import net.krodark.asterion.port.client.PortCrucibleCamera;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -30,6 +31,7 @@ public abstract class PortCameraMixin {
     @Inject(method = "setup", at = @At("TAIL"))
     private void asterion$applyForgeCamera(BlockGetter level, Entity entity, boolean detached,
                                            boolean reverse, float partialTick, CallbackInfo callback) {
+        if (ShaderCompatibility.vrActive()) return;
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || entity != client.player) return;
         if (client.player.getVehicle() instanceof net.krodark.asterion.entity.ScarletCentipedeEntity mount) {

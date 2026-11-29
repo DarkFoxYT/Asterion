@@ -100,6 +100,13 @@ public final class PhysicsChainEntity extends Entity {
         return new AABB(position.x - 1, position.y - length() - .5, position.z - 1,
                 position.x + 1, position.y + .2, position.z + 1);
     }
+    @Override
+    protected boolean updateFluidInteraction() {
+        // The chain solver owns motion. Keep client splashes without scanning the
+        // chain's entire interaction box for a server-side current it cannot use.
+        return level().isClientSide() && super.updateFluidInteraction();
+    }
+
     @Override public void tick() {
         super.tick();
         var parent=parentChain();

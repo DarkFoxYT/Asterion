@@ -1,5 +1,6 @@
 package net.krodark.asterion.mixin;
 
+import net.krodark.asterion.port.client.ShaderCompatibility;
 
 
 import net.krodark.asterion.client.event.DeadSunClientEvents;
@@ -63,6 +64,7 @@ public abstract class CameraMixin {
     @Inject(method = "alignWithEntity", at = @At("HEAD"))
 
     private void asterion$heldFirstPerson(float partial, CallbackInfo ci) {
+        if (ShaderCompatibility.vrActive()) return;
 
         Minecraft client = Minecraft.getInstance();
 
@@ -121,6 +123,7 @@ public abstract class CameraMixin {
             target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
 
     private void asterion$followCentipedeSeat(float partial, CallbackInfo ci) {
+        if (ShaderCompatibility.vrActive()) return;
 
         Minecraft client = Minecraft.getInstance();
 
@@ -149,6 +152,7 @@ public abstract class CameraMixin {
             target = "Lnet/minecraft/client/Camera;setRotation(FF)V", shift = At.Shift.AFTER))
 
     private void asterion$tiltCentipedeView(float partial, CallbackInfo ci) {
+        if (ShaderCompatibility.vrActive()) return;
 
         Minecraft client = Minecraft.getInstance();
 
@@ -185,6 +189,7 @@ public abstract class CameraMixin {
     @Inject(method = "update", at = @At("HEAD"))
 
     private void asterion$lockRagdollPerspective(DeltaTracker tracker, CallbackInfo ci) {
+        if (ShaderCompatibility.vrActive()) return;
 
         Minecraft client = Minecraft.getInstance();
 
@@ -201,6 +206,7 @@ public abstract class CameraMixin {
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
 
     private void asterion$flamethrowerFovPulse(CallbackInfoReturnable<Float> result) {
+        if (ShaderCompatibility.vrActive()) return;
 
         Minecraft minecraft = Minecraft.getInstance();
 
@@ -255,6 +261,7 @@ public abstract class CameraMixin {
     @Inject(method = "update", at = @At("TAIL"))
 
     private void asterion$followRagdollHead(DeltaTracker tracker, CallbackInfo ci) {
+        if (ShaderCompatibility.vrActive()) return;
 
         Minecraft minecraft = Minecraft.getInstance();
 
@@ -571,6 +578,7 @@ public abstract class CameraMixin {
     @Inject(method = "isDetached", at = @At("RETURN"), cancellable = true)
 
     private void asterion$showFallingPlayer(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> result) {
+        if (ShaderCompatibility.vrActive()) return;
 
         if (DeadSunEntryCinematic.showsPlayer()) result.setReturnValue(true);
 

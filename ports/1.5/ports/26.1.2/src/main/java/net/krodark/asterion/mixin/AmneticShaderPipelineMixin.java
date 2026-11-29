@@ -23,7 +23,7 @@ public abstract class AmneticShaderPipelineMixin {
         // Even an empty geometry pass resets GL programs/samplers at its tail.
         // Let the external pack own world rendering; retain GUI/hand layer hooks.
         if (stage != RenderStage.AFTER_HAND && stage != RenderStage.BEFORE_GUI && stage != RenderStage.AFTER_GUI
-                && ShaderCompatibility.externalShadersActive()) {
+                && ShaderCompatibility.usesExternalWorldRendering()) {
             if (stage == RenderStage.GEOMETRY) {
                 ((AmneticModelRegistryAccessor) (Object) com.meekdev.amnetic.client.model.internal.ModelRegistry.INSTANCE).asterion$discardPending();
                 com.meekdev.amnetic.client.model.internal.GlReaper.drain();

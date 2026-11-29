@@ -74,7 +74,11 @@ public final class NeoSmoke {
       client.stop();
      }
     });
-   } else new ClientSmokeTest().onInitializeClient();
+   } else {
+    new ClientSmokeTest().onInitializeClient();
+    if (Boolean.getBoolean("asterion.portalRecipeSmoke"))
+     net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(new PortalAndRecipeRegression()::tick);
+   }
   }));
  }
 }

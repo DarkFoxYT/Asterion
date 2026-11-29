@@ -1090,7 +1090,14 @@ public static final com.mojang.serialization.MapCodec<MazeChunkGenerator>
                 WorldGenerator.prepareRapidRespawn(player);
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
-            handler.getPlayer().awardRecipes(server.getRecipeManager().getRecipes());
+            var recipes = server.getRecipeManager().getRecipes().stream()
+                    //? if >=1.20.5 {
+                    .filter(recipe -> MOD_ID.equals(recipe.id().getNamespace()))
+                    //?} else {
+                    /*.filter(recipe -> MOD_ID.equals(recipe.getId().getNamespace()))*/
+                    //?}
+                    .toList();
+            handler.getPlayer().awardRecipes(recipes);
             net.krodark.asterion.effect.GreekFireBurn.clearLegacyScar(handler.getPlayer());
             WorldGenerator.playerConnected(handler.getPlayer());
             QueenBeetleEntity.syncActiveQuest(handler.getPlayer());

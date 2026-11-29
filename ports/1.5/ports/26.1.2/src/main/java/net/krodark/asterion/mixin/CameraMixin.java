@@ -1,5 +1,6 @@
 package net.krodark.asterion.mixin;
 
+import net.krodark.asterion.port.client.ShaderCompatibility;
 import net.krodark.asterion.client.event.DeadSunClientEvents;
 import net.krodark.asterion.client.cinematic.DeadSunEntryCinematic;
 import net.krodark.asterion.client.cinematic.BossFinaleOverlay;
@@ -31,6 +32,7 @@ import org.joml.Vector3f;
 public abstract class CameraMixin {
     @Inject(method = "alignWithEntity", at = @At("HEAD"))
     private void asterion$heldFirstPerson(float partial, CallbackInfo ci) {
+        if (ShaderCompatibility.vrActive()) return;
         Minecraft client = Minecraft.getInstance();
         if (client.player != null && net.krodark.asterion.entity.MinotaurEntity.isHeld(client.player))
             client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
@@ -52,6 +54,7 @@ public abstract class CameraMixin {
     @Inject(method = "alignWithEntity", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
     private void asterion$followFerryDeck(float partial, CallbackInfo ci) {
+        if (ShaderCompatibility.vrActive()) return;
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || ((Camera)(Object)this).entity() != client.player
                 || net.krodark.asterion.client.AsterionClient.isPlayback(client)) return;
@@ -67,6 +70,7 @@ public abstract class CameraMixin {
     @Inject(method = "alignWithEntity", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/CameraType;isFirstPerson()Z"))
     private void asterion$followCentipedeSeat(float partial, CallbackInfo ci) {
+        if (ShaderCompatibility.vrActive()) return;
         Minecraft client = Minecraft.getInstance();
         if (net.krodark.asterion.client.AsterionClient.isPlayback(client)) return;
         if (client.player == null || ((Camera)(Object)this).entity() != client.player
@@ -81,6 +85,7 @@ public abstract class CameraMixin {
 
     @Inject(method = "update", at = @At("HEAD"))
     private void asterion$lockRagdollPerspective(DeltaTracker tracker, CallbackInfo ci) {
+        if (ShaderCompatibility.vrActive()) return;
         Minecraft client = Minecraft.getInstance();
         if (net.krodark.asterion.client.AsterionClient.isPlayback(client)) return;
         if (client.player != null && ((Camera)(Object)this).entity() == client.player)
@@ -89,6 +94,7 @@ public abstract class CameraMixin {
 
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
     private void asterion$flamethrowerFovPulse(CallbackInfoReturnable<Float> result) {
+        if (ShaderCompatibility.vrActive()) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (net.krodark.asterion.client.AsterionClient.isPlayback(minecraft)) return;
         var studio = net.krodark.asterion.client.cinematic.studio.CutsceneStudio.camera(minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true));
@@ -110,6 +116,7 @@ public abstract class CameraMixin {
 
     @Inject(method = "update", at = @At("TAIL"))
     private void asterion$followRagdollHead(DeltaTracker tracker, CallbackInfo ci) {
+        if (ShaderCompatibility.vrActive()) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (net.krodark.asterion.client.AsterionClient.isPlayback(minecraft)) return;
         float partial = tracker.getGameTimeDeltaPartialTick(true);
@@ -268,6 +275,7 @@ public abstract class CameraMixin {
     }
     @Inject(method = "isDetached", at = @At("RETURN"), cancellable = true)
     private void asterion$showFallingPlayer(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> result) {
+        if (ShaderCompatibility.vrActive()) return;
         if (DeadSunEntryCinematic.showsPlayer()) result.setReturnValue(true);
     }
 }

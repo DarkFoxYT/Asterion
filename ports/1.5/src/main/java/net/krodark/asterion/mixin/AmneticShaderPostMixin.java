@@ -12,6 +12,6 @@ public abstract class AmneticShaderPostMixin {
     @Inject(method = {"applyAll", "captureWorldDepthSnapshot", "capturePostRenderDepthSnapshot",
             "restorePostRenderDepthSnapshotInto"}, at = @At("HEAD"), cancellable = true)
     private void asterion$externalPostProcessing(CallbackInfo callback) {
-        if (ShaderCompatibility.externalShadersActive()) callback.cancel();
+        if (ShaderCompatibility.usesExternalWorldRendering()) callback.cancel();
     }
 }

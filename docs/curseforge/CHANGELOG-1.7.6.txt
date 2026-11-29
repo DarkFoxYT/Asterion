@@ -1,0 +1,6 @@
+Asterion 1.7.6
+
+- Kept Iris and Distant Horizons in charge of their shader pipelines when entering or leaving the Labyrinth. [GitHub #11](https://github.com/DarkFoxYT/Asterion/issues/11)
+- Asterion only unlocks its own recipes on join, so Stellarity spells no longer fire from Asterion's recipe unlock. [GitHub #12](https://github.com/DarkFoxYT/Asterion/issues/12)
+- Cut server work from physics chains and dripping Lamenters without changing how they look or interact with players.
+- In Vivecraft VR, Asterion leaves the headset camera and stereo world rendering to Vivecraft.
