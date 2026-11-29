@@ -135,7 +135,7 @@ def verify(path, mc, loader):
             # Binding smoke checks validate the threshold call and ordinal.
             assert all(symbol in bloom for symbol in (b'prefilterNative', b'sceneBloomEnabled',
                     b'asterion$skipUnrequestedSceneCapture', b'asterion$skipUnusedSceneColor',
-                    b'isPopulated', b'externalShadersActive')), 'Native bloom policy missing'
+                    b'isPopulated', b'usesExternalWorldRendering')), 'Native bloom policy missing'
         nested = nested_paths(jar, loader)
         assert len(nested) == len(set(nested)), 'Duplicate bundled dependency declarations'
         renderer = [n for n in nested if '/amnetic' in n]

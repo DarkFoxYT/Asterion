@@ -18,6 +18,10 @@ final class PortalAndRecipeRegression {
     void tick(Minecraft client) {
         if (client.level == null || client.getSingleplayerServer() == null || client.player == null) return;
         int ticks = ++worldTicks;
+        if (ticks == 1 && Boolean.getBoolean("asterion.nullVrSmoke")) {
+            client.options.pauseOnLostFocus = false;
+            client.setScreen(null);
+        }
         if (ticks == 20) {
             if (!ShaderCompatibility.externalShadersActive() || ShaderCompatibility.canIsolateMazeShaders())
                 throw new AssertionError("Expected an active Iris pack and the Distant Horizons compatibility path");
