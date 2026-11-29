@@ -15,7 +15,6 @@ public final class ClientSmokeTest implements ClientModInitializer {
     private final java.util.List<Double> frameTimes = new java.util.ArrayList<>();
     private static org.lwjgl.opengl.GLDebugMessageCallback debugCallback;
     private boolean started;
-    private final PortalAndRecipeRegression portalAndRecipe = new PortalAndRecipeRegression();
     private final long deadline = System.nanoTime() + 480_000_000_000L;
 
     @Override public void onInitializeClient() {
