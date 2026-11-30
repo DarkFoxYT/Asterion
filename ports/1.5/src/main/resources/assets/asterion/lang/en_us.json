@@ -280,6 +280,7 @@
   "tooltip.asterion.antikythera_mechanism.bound": "Its rings point toward your destination.",
   "message.asterion.mechanism_awakened": "The mechanism is awake, the portal with it.",
   "message.asterion.mechanism_points": "The needle holds its bearing toward the portal.",
+  "message.asterion.mechanism_no_dry_gateway": "The needle can't find a gateway on dry land.",
   "message.asterion.mechanism_bearing_locked": "The needle holds the bearing you chose.",
   "tooltip.asterion.antikythera_mechanism.maze_bearing": "In the Labyrinth, follows your current objective.",
   "transition.asterion.descending": "DESCENDING INTO THE LABYRINTH",

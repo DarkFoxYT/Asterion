@@ -97,7 +97,8 @@ public final class WorldGenerator {
             Registries.LOOT_TABLE, Asterion.id("chests/maze_supply_barrel"));
     private static final int[][] PRELOAD_OFFSETS = {{0, 0}};
     private static final int[][] PREWARM_OFFSETS = {{0, 0}};
-    private static final Map<Long, Integer> GATEWAY_SURFACE_Y = new ConcurrentHashMap<>();
+    private static final Map<ServerLevel, Optional<BlockPos>> GATEWAY_SITES = new ConcurrentHashMap<>();
+    private static final Map<ServerLevel, Integer> GATEWAY_SURFACE_Y = new ConcurrentHashMap<>();
     private static final Map<MazeKey, MazeTopology> MAZE_TOPOLOGIES = new ConcurrentHashMap<>();
     private static final Map<UUID, PendingTransition> PENDING_TRANSITIONS = new HashMap<>();
     private static final Map<UUID, Optional<ServerPlayer.RespawnConfig>> PRE_MAZE_RESPAWNS = new HashMap<>();
@@ -792,6 +793,14 @@ public final class WorldGenerator {
                 (int) Math.round(Math.sin(angle) * distance));
     }
 
+    public static BlockPos gatewayPosition(ServerLevel level) {
+        return GATEWAY_SITES.computeIfAbsent(level, overworld -> {
+            BlockPos saved = AsterionWorldState.get(overworld).savedGatewayCenter();
+            return Optional.ofNullable(saved != null ? saved
+                    : GatewayRuins.findDrySite(overworld, gatewayPosition(overworld.getSeed())));
+        }).orElse(null);
+    }
+
     public static void summonPortal(ServerLevel level, BlockPos center, int surfaceY) {
         int riftY = surfaceY - 26;
         buildSummonedWell(level, center.getX(), surfaceY, center.getZ(), riftY);
@@ -852,7 +861,7 @@ public final class WorldGenerator {
     public static void buildGateway(ServerLevel level, BlockPos horizontalTarget) {
         int savedY = AsterionWorldState.get(level).gatewayRiftY(horizontalTarget);
         if (savedY != Integer.MIN_VALUE) {
-            GATEWAY_SURFACE_Y.put(level.getSeed(), savedY);
+            GATEWAY_SURFACE_Y.put(level, savedY);
             clearPortalEntrance(level, new BlockPos(horizontalTarget.getX(), savedY, horizontalTarget.getZ()));
             return;
         }
@@ -861,11 +870,15 @@ public final class WorldGenerator {
         // Height sampling must include loaded neighbours, especially at chunk corners.
         for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
             for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) level.getChunk(cx, cz);
-        int y = net.krodark.asterion.worldgen.GatewayRuins.surface(level, x, z);
+        if (!GatewayRuins.isDryFootprint(level, x, z)) {
+            GATEWAY_SITES.put(level, Optional.ofNullable(GatewayRuins.findDrySite(level, gatewayPosition(level.getSeed()))));
+            return;
+        }
+        int y = GatewayRuins.surface(level, x, z);
         int portalY = y - 26;
-        GATEWAY_SURFACE_Y.put(level.getSeed(), portalY);
         placePortalBlueprint(level, x - 8, y - 89, z - 8);
         AsterionWorldState.get(level).setGatewayRiftY(horizontalTarget, portalY);
+        GATEWAY_SURFACE_Y.put(level, portalY);
     }
 
 
@@ -899,26 +912,28 @@ public final class WorldGenerator {
         }
         if (tickSummonedPortal(player)) return;
         if (player.level().dimension().equals(Level.OVERWORLD)) {
-            BlockPos gateway = gatewayPosition(player.level().getSeed());
+            ServerLevel overworld = player.level();
+            BlockPos gateway = gatewayPosition(overworld);
+            if (gateway == null) return;
             double dx = player.getX() - (gateway.getX() + 0.5D);
             double dz = player.getZ() - (gateway.getZ() + 0.5D);
             double distanceSquared = dx * dx + dz * dz;
-            if (distanceSquared < 64.0 * 64.0 && !GATEWAY_SURFACE_Y.containsKey(player.level().getSeed()))
-                buildGateway(player.level(), gateway);
+            Integer portalY = GATEWAY_SURFACE_Y.get(overworld);
+            if (distanceSquared < 64.0 * 64.0 && portalY == null) {
+                buildGateway(overworld, gateway);
+                portalY = GATEWAY_SURFACE_Y.get(overworld);
+            }
+            if (portalY == null) return;
             Long lastPortalSync = LAST_PORTAL_SYNC.get(player.getUUID());
             long now = player.level().getGameTime();
             if (distanceSquared < 64.0 * 64.0 && (lastPortalSync == null || now - lastPortalSync >= 100L)
                     && ServerPlayNetworking.canSend(player, GatewayPortalPayload.TYPE)) {
-                int portalY = GATEWAY_SURFACE_Y.computeIfAbsent(player.level().getSeed(), ignored ->
-                        player.level().getHeight(Heightmap.Types.WORLD_SURFACE, gateway.getX(), gateway.getZ()));
                 ServerPlayNetworking.send(player, portalPayload(player.level().getServer(), gateway, portalY,
                         mix(player.level().getSeed() ^ 0xA0761D6478BD642FL)));
                 LAST_PORTAL_SYNC.put(player.getUUID(), now);
             }
             if (Math.max(Math.abs(dx), Math.abs(dz)) < 2.45D) {
-                int surface = GATEWAY_SURFACE_Y.computeIfAbsent(player.level().getSeed(), ignored ->
-                        player.level().getHeight(Heightmap.Types.WORLD_SURFACE, gateway.getX(), gateway.getZ()));
-                if (player.getY() > surface + 0.4D || player.getY() < surface - 2.2D) return;
+                if (player.getY() > portalY + 0.4D || player.getY() < portalY - 2.2D) return;
                 ServerLevel maze = player.level().getServer().getLevel(Asterion.ASTERION_LEVEL);
                 if (maze != null) beginPartyTransition(player, maze);
             }
@@ -2059,6 +2074,7 @@ public final class WorldGenerator {
         CLEARED_PORTAL_ENTRANCES.clear();
         LAST_BIOME_ATMOSPHERE.clear();
         GATEWAY_SURFACE_Y.clear();
+        GATEWAY_SITES.clear();
         PLAYER_PLACED_BLOCKS.clear();
         CATACOMB_PLACEMENT_EXPIRY.clear();
         RESTORING_BLOCKS.clear();

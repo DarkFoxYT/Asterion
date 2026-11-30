@@ -192,6 +192,9 @@ def extract_handler(text, marker):
     return text[:start] + text[end:], text[start:end]
 
 for path in root.rglob('*.java'):
+    if path.name == 'NativeDeferredLightingMixin.java':
+        path.unlink()
+        continue
     if native and path.name == 'FluidRenderingRegistry.java':
         # The 26.x model-baking bridge is unused by this release's fluid rendering.
         path.unlink()

@@ -52,6 +52,7 @@ public final class PortClientSmoke {
                         net.minecraft.world.level.levelgen.presets.WorldPresets::createNormalWorldDimensions, new TitleScreen());
             }
             if (client.level == null || client.player == null || client.getSingleplayerServer() == null) return;
+            __PORTAL_LIGHT_CHECK__
             if (__ENCHANTMENT_MODE__) {
                 if (!enchantmentStarted) {
                     enchantmentStarted = true;

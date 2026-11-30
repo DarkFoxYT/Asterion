@@ -72,12 +72,6 @@ for path in root.rglob('*.java'):
         text = re.sub(r'(\b\w+)\.info\(\)\.pos\(\)', r'\1.pos()', text)
         text = re.sub(r'(\b\w+)\.info\(\)\.state\(\)', r'\1.state()', text)
         text = text.replace('.findFirst().orElseThrow().info().pos()', '.findFirst().orElseThrow().pos()')
-    if path.name == 'AsterionEmissiveBuffer.java':
-        text = text.replace('.withVertexFormat(source.getVertexFormat(),source.getVertexFormatMode())',
-            '.withVertexBinding(0, source.getVertexFormatBinding(0)).withPrimitiveTopology(source.getPrimitiveTopology())')
-        text = text.replace('for(var sampler:source.getSamplers())builder.withSampler(sampler);',
-            'for(var layout:source.getBindGroupLayouts())builder.withBindGroupLayout(layout);')
-        text = text.replace('for(var uniform:source.getUniforms())builder.withUniform(uniform.name(),uniform.type());', '')
     if path.name == 'StaticVineMesh.java' and 'setUv3(' not in text:
         text = text.replace('implements VertexConsumer {', 'implements VertexConsumer {\n    @Override public VertexConsumer setUv3(float u, float v) { return this; }')
     if path.name == 'GeckoAnimationCacheMixin.java':

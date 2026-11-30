@@ -62,8 +62,10 @@ public final class AntikytheraMechanismItem extends CompassItem {
             return InteractionResult.SUCCESS;
         }
         boolean wasDormant = stack.get(DataComponents.LODESTONE_TRACKER) == null;
-        bindToGateway(stack, serverLevel);
-        if (wasDormant) {
+        if (!bindToGateway(stack, serverLevel)) {
+            net.krodark.asterion.game.PlayerNotices.show(serverPlayer,
+                    Component.translatable("message.asterion.mechanism_no_dry_gateway"));
+        } else if (wasDormant) {
             net.krodark.asterion.game.PlayerNotices.show(serverPlayer, Component.translatable("message.asterion.mechanism_awakened"));
         } else {
             net.krodark.asterion.game.PlayerNotices.show(serverPlayer, Component.translatable("message.asterion.mechanism_points"));
@@ -76,14 +78,19 @@ public final class AntikytheraMechanismItem extends CompassItem {
         if (!level.dimension().equals(Asterion.ASTERION_LEVEL)) bindToGateway(stack, level);
     }
 
-    private static void bindToGateway(ItemStack stack, ServerLevel level) {
-        BlockPos target = WorldGenerator.gatewayPosition(level.getServer().overworld().getSeed());
+    private static boolean bindToGateway(ItemStack stack, ServerLevel level) {
+        BlockPos target = WorldGenerator.gatewayPosition(level.getServer().overworld());
+        if (target == null) {
+            stack.remove(DataComponents.LODESTONE_TRACKER);
+            return false;
+        }
         GlobalPos expected = GlobalPos.of(Level.OVERWORLD, target);
         LodestoneTracker current = stack.get(DataComponents.LODESTONE_TRACKER);
         if (current == null || current.tracked() || current.target().isEmpty()
                 || !current.target().get().equals(expected)) {
             stack.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(Optional.of(expected), false));
         }
+        return true;
     }
 
     @Override

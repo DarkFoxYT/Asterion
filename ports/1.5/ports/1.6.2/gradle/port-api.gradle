@@ -161,6 +161,8 @@ tasks.named('processResources').configure {
         }
         if (minecraft_version == '26.2' && (project.name.endsWith('-forge') || project.name.endsWith('-neoforge')))
             if (!mixins.client.contains('NativeLevelSubmissionMixin')) mixins.client.add('NativeLevelSubmissionMixin')
+        if (minecraft_version in ['26.2', '26.3'])
+            mixins.client.add('NativeDeferredLightingMixin')
         mixinsFile.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(mixins))
         fileTree(destinationDir).matching { include '**/*mixins.json' }.files.each { config ->
             def data = new groovy.json.JsonSlurper().parse(config)

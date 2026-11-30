@@ -64,6 +64,10 @@ public final class AsterionWorldState extends SavedData {
     private long gatewayCenter;
     public int portalLayoutVersion() { return portalLayoutVersion; }
     public int gatewayRiftY(net.minecraft.core.BlockPos center) { return center.asLong() == gatewayCenter ? gatewayRiftY : Integer.MIN_VALUE; }
+    public net.minecraft.core.BlockPos savedGatewayCenter() {
+        return gatewayRiftY == Integer.MIN_VALUE || gatewayCenter == Long.MIN_VALUE
+                ? null : net.minecraft.core.BlockPos.of(gatewayCenter);
+    }
     public void setGatewayRiftY(net.minecraft.core.BlockPos center, int y) { gatewayCenter = center.asLong(); gatewayRiftY = y; setDirty(); }
 
     public AsterionWorldState() {

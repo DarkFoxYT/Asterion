@@ -4,17 +4,17 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.krodark.asterion.mixin.RenderTypeFactory;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
 public final class AsterionEmissiveBuffer {
-    private static final Map<Identifier, RenderType> TEXTURED = new HashMap<>();
     private static final Map<CustomKey, RenderType> CUSTOM = new HashMap<>();
+    //? if <26.3 {
+    private static final Map<Identifier, RenderType> TEXTURED = new HashMap<>();
     private static final RenderPipeline SURFACE_PIPELINE = surfacePipeline();
     private static RenderPipeline surfacePipeline() {
-        var source=RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE;
+        var source=net.minecraft.client.renderer.RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE;
         var builder=RenderPipeline.builder().withLocation(net.krodark.asterion.Asterion.id("pipeline/emissive_surface"))
                 .withVertexShader(source.getVertexShader()).withFragmentShader(net.krodark.asterion.Asterion.id("core/enhanced_emissive"))
                 .withVertexFormat(source.getVertexFormat(),source.getVertexFormatMode()).withCull(source.isCull())
@@ -24,13 +24,23 @@ public final class AsterionEmissiveBuffer {
         for(var flag:source.getShaderDefines().flags())builder.withShaderDefine(flag);
         return builder.build();
     }
+    //? }
 
-    public static void clearCaches() { TEXTURED.clear(); CUSTOM.clear(); }
+    public static void clearCaches() {
+        //? if <26.3 {
+        TEXTURED.clear();
+        //? }
+        CUSTOM.clear();
+    }
 
     private AsterionEmissiveBuffer() {
     }
 
     public static RenderType renderType(Identifier texture) {
+        //? if >=26.3 {
+        /*// The additive blend leaves black mask pixels transparent and uses the game's translucent pass.
+        return net.minecraft.client.renderer.rendertype.RenderTypes.eyes(texture);
+        *///? } else {
         return TEXTURED.computeIfAbsent(texture, id -> RenderTypeFactory.create(
                 "asterion_amnetic_emissive/" + id,
                 RenderSetup.builder(SURFACE_PIPELINE)
@@ -38,6 +48,7 @@ public final class AsterionEmissiveBuffer {
                         .useLightmap()
                         .useOverlay()
                         .createRenderSetup()));
+        //? }
     }
 
     public static RenderType renderType(Identifier texture, boolean enhanced) {

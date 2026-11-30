@@ -1,0 +1,97 @@
+package net.krodark.asterion.test;
+
+import net.krodark.asterion.Asterion;
+import net.krodark.asterion.worldgen.GatewayRuins;
+import net.krodark.asterion.worldgen.WorldGenerator;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+final class PortalLightRegression {
+    private static int ticks;
+    private static volatile boolean checkedGateway;
+    private static volatile RuntimeException gatewayFailure;
+
+    static void tick(Minecraft client) {
+        switch (++ticks) {
+            case 1 -> client.getSingleplayerServer().execute(() -> {
+                var server = client.getSingleplayerServer();
+                for (int x = -2; x <= 1; x++) {
+                    for (int z = -2; z <= 1; z++) server.overworld().getChunk(x, z);
+                }
+                commands(client, "time set noon", "weather clear", "fill -22 129 -22 22 129 22 minecraft:stone",
+                        "tp @a 0.5 130 0.5 0 14");
+            });
+            case 60 -> capture(client, "daylight");
+            case 70 -> commands(client, "item replace entity @a weapon.mainhand with minecraft:torch");
+            case 110 -> captureTorch(client, "held-torch");
+            case 120 -> commands(client, "item replace entity @a weapon.mainhand with minecraft:air",
+                    "summon minecraft:item 0.5 130 4.5 {Item:{id:\"minecraft:torch\",count:1}}");
+            case 160 -> captureTorch(client, "dropped-torch");
+            case 170 -> client.getSingleplayerServer().execute(() -> {
+                var server = client.getSingleplayerServer();
+                var player = server.getPlayerList().getPlayers().getFirst();
+                try {
+                    checkDryGateway(server.overworld());
+                    checkedGateway = true;
+                } catch (RuntimeException failure) {
+                    gatewayFailure = failure;
+                }
+                WorldGenerator.summonPortal(player.level(), new BlockPos(0, 130, 8), 130);
+                server.getCommands().performPrefixedCommand(server.createCommandSourceStack(),
+                        "summon asterion:minotaur 2.5 130 5.5 {NoAI:1b,Silent:1b,Rotation:[180f,0f]}");
+            });
+            case 230 -> {
+                if (gatewayFailure != null) throw new AssertionError("Dry gateway regression failed", gatewayFailure);
+                if (!checkedGateway) { ticks--; return; }
+                var emissive = net.krodark.asterion.client.light.AsterionEmissiveBuffer.renderType(
+                        Asterion.id("textures/pin/pin_buttonhold.png"));
+                com.mojang.blaze3d.systems.RenderSystem.getCompiledPipeline(emissive.pipeline());
+                capture(client, "portal");
+                Asterion.LOGGER.info("ASTERION_PORTAL_LIGHT PASS: rendered held torch, dropped torch and emissive geometry by a portal");
+            }
+            case 245 -> client.stop();
+        }
+    }
+
+    private static void checkDryGateway(ServerLevel level) {
+        BlockPos water = new BlockPos(0, 130, 0);
+        level.setBlockAndUpdate(water, Blocks.WATER.defaultBlockState());
+        BlockPos relocated = GatewayRuins.findDrySite(level, water.atY(0));
+        if (relocated == null || relocated.equals(water.atY(0)) || GatewayRuins.isDryFootprint(level, 0, 0))
+            throw new IllegalStateException("Gateway accepted a submerged footprint");
+        level.setBlockAndUpdate(water, Blocks.AIR.defaultBlockState());
+
+        var ocean = level.findClosestBiome3d(biome -> biome.is(BiomeTags.IS_OCEAN), new BlockPos(0, 64, 0), 4096, 32, 64);
+        if (ocean == null) throw new IllegalStateException("Test seed has no ocean near the origin");
+        BlockPos land = GatewayRuins.findDrySite(level, ocean.getFirst().atY(0));
+        if (land == null || land.equals(ocean.getFirst().atY(0))) throw new IllegalStateException("Gateway accepted an ocean biome");
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, land.getX(), land.getZ()) - 1;
+        if (level.getBiome(land.atY(y)).is(BiomeTags.IS_OCEAN) || !level.getFluidState(land.atY(y)).isEmpty())
+            throw new IllegalStateException("Gateway did not move to a dry surface");
+        Asterion.LOGGER.info("ASTERION_DRY_GATEWAY PASS: moved the site away from surface water and ocean biomes");
+    }
+
+    private static void commands(Minecraft client, String... commands) {
+        client.getSingleplayerServer().execute(() -> {
+            var server = client.getSingleplayerServer();
+            for (String command : commands) server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command);
+        });
+    }
+
+    private static void capture(Minecraft client, String name) {
+        Screenshot.grab(client.gameDirectory, name + ".png", client.gameRenderer.mainRenderTarget(), 1,
+                message -> Asterion.LOGGER.info("ASTERION_PORTAL_LIGHT_SCREENSHOT {}", message.getString()));
+    }
+
+    private static void captureTorch(Minecraft client, String name) {
+        if (!net.krodark.asterion.port.client.ShaderCompatibility.usesExternalWorldRendering()
+                && net.krodark.asterion.client.light.LedAmneticLight.nearbyFogLights(client.player.position(), 1).isEmpty())
+            throw new AssertionError("Asterion did not register the " + name + " light");
+        capture(client, name);
+    }
+}

@@ -58,8 +58,10 @@ public final class AntikytheraMechanismItem extends CompassItem {
             return net.minecraft.world.InteractionResultHolder.success(stack);
         }
         boolean wasDormant = net.krodark.asterion.port.compat.ItemData.get(stack, DataComponents.LODESTONE_TRACKER) == null;
-        bindToPortal(stack, serverLevel);
-        if (wasDormant) {
+        if (!bindToPortal(stack, serverLevel)) {
+            net.krodark.asterion.game.PlayerNotices.show(serverPlayer,
+                    Component.translatable("message.asterion.mechanism_no_dry_gateway"));
+        } else if (wasDormant) {
             net.krodark.asterion.game.PlayerNotices.show(serverPlayer, Component.translatable("message.asterion.mechanism_awakened"));
         } else {
             net.krodark.asterion.game.PlayerNotices.show(serverPlayer, Component.translatable("message.asterion.mechanism_points"));
@@ -92,14 +94,18 @@ public final class AntikytheraMechanismItem extends CompassItem {
         return true;
     }
 
-    private static void bindToPortal(ItemStack stack, ServerLevel level) {
+    private static boolean bindToPortal(ItemStack stack, ServerLevel level) {
         net.krodark.asterion.AsterionWorldState.SavedPortal summoned =
                 net.krodark.asterion.AsterionWorldState.get(level).summonedPortal();
         GlobalPos expected;
         if (summoned != null) {
             expected = GlobalPos.of(summoned.dimension(), summoned.center().atY(summoned.surfaceY()));
         } else {
-            BlockPos target = WorldGenerator.gatewayPosition(level.getServer().overworld().getSeed());
+            BlockPos target = WorldGenerator.gatewayPosition(level.getServer().overworld());
+            if (target == null) {
+                net.krodark.asterion.port.compat.ItemData.remove(stack, DataComponents.LODESTONE_TRACKER);
+                return false;
+            }
             expected = GlobalPos.of(Level.OVERWORLD, target);
         }
         LodestoneTracker current = net.krodark.asterion.port.compat.ItemData.get(stack, DataComponents.LODESTONE_TRACKER);
@@ -108,6 +114,7 @@ public final class AntikytheraMechanismItem extends CompassItem {
             net.krodark.asterion.port.compat.ItemData.set(stack, DataComponents.LODESTONE_TRACKER,
                     new LodestoneTracker(Optional.of(expected), false));
         }
+        return true;
     }
 
     @Override

@@ -1,0 +1,8 @@
+Asterion 1.7.7
+
+- Fixed the crash when the Labyrinth gateway's glowing details come into view on Minecraft 26.3.
+- Torches and other glowing items light up their surroundings without turning the rest of the world black on Minecraft 26.2 and 26.3.
+- New Labyrinth gateways look for dry land away from oceans. The Antikythera points to the selected gateway.
+- Added an Update notices toggle under Interface in Asterion's settings. It hides both update buttons on the main menu. [GitHub #13](https://github.com/DarkFoxYT/Asterion/issues/13)
+- The Labyrinth stays at midnight on Minecraft 1.20.1 and 1.21.1, cutting the harsh sunlight that shader packs cast over the maze walls. [GitHub #14](https://github.com/DarkFoxYT/Asterion/issues/14)
+- Asterion resets its render targets when Iris rebuilds its shader pipeline, so the Labyrinth can resume rendering after you switch shaders. [GitHub #15](https://github.com/DarkFoxYT/Asterion/issues/15)
