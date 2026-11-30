@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
 final class PortalAndRecipeRegression {
+    private final String shaderRestart = System.getProperty("asterion.shaderRestartSmoke", "");
     private int worldTicks;
     private int mazeTicks;
     private boolean returning;
@@ -18,9 +19,19 @@ final class PortalAndRecipeRegression {
     void tick(Minecraft client) {
         if (client.level == null || client.getSingleplayerServer() == null || client.player == null) return;
         int ticks = ++worldTicks;
-        if (ticks == 1 && Boolean.getBoolean("asterion.nullVrSmoke")) {
+        if (ticks == 1) {
             client.options.pauseOnLostFocus = false;
             client.setScreen(null);
+        }
+        if (shaderRestart.equals("load")) {
+            if (ticks == 80) {
+                if (!client.level.dimension().equals(Asterion.ASTERION_LEVEL))
+                    throw new AssertionError("Expected to reopen the save inside the Labyrinth");
+                verifyShadersOff();
+                Asterion.LOGGER.info("ASTERION_SHADER_RESTART PASS: reopened the Labyrinth save with shaders disabled");
+                client.stop();
+            }
+            return;
         }
         if (ticks == 20) {
             if (!ShaderCompatibility.externalShadersActive() || ShaderCompatibility.canIsolateMazeShaders())
@@ -47,7 +58,24 @@ final class PortalAndRecipeRegression {
             });
         }
         if (ticks >= 1500) throw new AssertionError("Portal round trip did not complete");
-        if (!returning && client.level.dimension().equals(Asterion.ASTERION_LEVEL) && ++mazeTicks == 80) {
+        if (!returning && client.level.dimension().equals(Asterion.ASTERION_LEVEL)) {
+            mazeTicks++;
+            if (Boolean.getBoolean("asterion.shaderToggleSmoke") || shaderRestart.equals("save")) {
+                if (mazeTicks == 80) {
+                    verifyShaderNight();
+                    toggleShaders(client, false);
+                }
+                if (mazeTicks == 120) {
+                    verifyShadersOff();
+                    Asterion.LOGGER.info("ASTERION_SHADER_TOGGLE PASS: rendered the Labyrinth with Iris shaders disabled");
+                    if (shaderRestart.equals("save")) {
+                        client.stop();
+                        return;
+                    }
+                    toggleShaders(client, true);
+                }
+                if (mazeTicks != 160) return;
+            } else if (mazeTicks != 80) return;
             if (!checkedRecipes || !ShaderCompatibility.externalShadersActive())
                 throw new AssertionError("Iris stopped rendering after portal entry");
             returning = true;
@@ -63,6 +91,33 @@ final class PortalAndRecipeRegression {
             ClientSmokeTest.verifyGraphicsAndTaa();
             Asterion.LOGGER.info("ASTERION_PORTAL PASS: entered the portal and returned while Iris and Distant Horizons stayed active");
             client.stop();
+        }
+    }
+
+    private static void verifyShadersOff() {
+        if (ShaderCompatibility.usesExternalWorldRendering())
+            throw new AssertionError("Asterion's world renderer did not resume after disabling shaders");
+        ClientSmokeTest.verifyGraphicsAndTaa();
+    }
+
+    private static void verifyShaderNight() {
+        try {
+            var time = Class.forName("net.irisshaders.iris.uniforms.WorldTimeUniforms").getDeclaredMethod("getWorldDayTime");
+            time.setAccessible(true);
+            if (!Integer.valueOf(18000).equals(time.invoke(null)))
+                throw new AssertionError("External shaders did not see midnight inside the Labyrinth");
+            Asterion.LOGGER.info("ASTERION_SHADER_NIGHT PASS: Iris sees midnight in the Labyrinth");
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("Could not check the Iris world time uniform", error);
+        }
+    }
+
+    private static void toggleShaders(Minecraft client, boolean enabled) {
+        try {
+            Class.forName("net.irisshaders.iris.Iris").getMethod("toggleShaders", Minecraft.class, boolean.class)
+                    .invoke(null, client, enabled);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError("Iris shader toggle failed", error);
         }
     }
 }

@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.function.Function;
 
@@ -20,6 +21,16 @@ import java.util.function.Function;
 public abstract class IrisLabyrinthPipelineMixin {
     @Unique private Boolean asterion$previousMaze;
     @Shadow public abstract void destroyPipeline();
+
+    @Inject(method = "destroyPipeline", at = @At("HEAD"))
+    private void asterion$releaseWorldPipeline(CallbackInfo callback) {
+        ShaderCompatibility.irisPipelineDestroyed();
+    }
+
+    @Inject(method = "preparePipeline", at = @At("RETURN"))
+    private void asterion$worldPipelinePrepared(CallbackInfoReturnable<Object> callback) {
+        ShaderCompatibility.irisPipelinePrepared();
+    }
 
     @Inject(method = "preparePipeline", at = @At("HEAD"))
     private void asterion$refreshWorldSettings(@Coerce Object dimension, CallbackInfoReturnable<Object> callback) {

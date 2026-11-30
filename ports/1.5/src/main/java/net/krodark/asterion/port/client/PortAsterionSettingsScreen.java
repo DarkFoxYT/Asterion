@@ -1,6 +1,7 @@
 package net.krodark.asterion.port.client;
 
 import net.krodark.asterion.AsterionConfig;
+import net.krodark.asterion.update.UpdateNotifications;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
@@ -52,7 +53,11 @@ public final class PortAsterionSettingsScreen extends Screen {
                 @Override protected void applyValue() { config.musicVolumePercent = (int)Math.round(value * 100); }
             });
         } else {
-            toggle(x, y, rowWidth, "Objectives", () -> config.objectiveHudEnabled, value -> config.objectiveHudEnabled = value);
+            int column = (rowWidth - 6) / 2;
+            toggle(x, y, column, "Objectives", () -> config.objectiveHudEnabled, value -> config.objectiveHudEnabled = value);
+            var gameDirectory = minecraft.gameDirectory.toPath();
+            toggle(x + column + 6, y, rowWidth - column - 6, "Update notices",
+                    () -> UpdateNotifications.isEnabled(gameDirectory), value -> UpdateNotifications.setEnabled(gameDirectory, value));
             addRenderableWidget(Button.builder(brightnessLabel(), button -> {
                 int[] choices = {-1, 0, 25, 50, 75, 100}; int next = 0;
                 for (int i = 0; i < choices.length; i++) if (choices[i] == config.brightnessPercent) next = (i + 1) % choices.length;

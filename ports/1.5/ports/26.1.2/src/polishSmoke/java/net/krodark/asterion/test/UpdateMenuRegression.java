@@ -1,6 +1,7 @@
 package net.krodark.asterion.test;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.krodark.asterion.client.AsterionSettingsScreen;
 import net.krodark.asterion.update.UpdateMenuButton;
 import net.krodark.asterion.update.UpdateNotifications;
 import net.krodark.asterion.update.UpdateScreen;
@@ -24,6 +25,15 @@ final class UpdateMenuRegression {
 
     private static void press(Button button) { button.onPress(new KeyEvent(257, 0, 0)); }
 
+    private static void offerUpdate(String version) {
+        try {
+            var available = UpdateNotifications.class.getDeclaredField("available");
+            available.setAccessible(true);
+            available.set(null, new UpdateNotifications.Notice(version, "1.6.8", "26.1.2",
+                    System.getProperty("asterion.updateSmokeLoader", "fabric"), UpdateNotifications.DOWNLOADS));
+        } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+    }
+
     private static void screenshot(Minecraft client, String name) {
         Path directory = Path.of(System.getProperty("asterion.updateProofDir"));
         try { java.nio.file.Files.createDirectories(directory.resolve("screenshots")); }
@@ -39,12 +49,7 @@ final class UpdateMenuRegression {
         ticks = 0;
         if (stage == 0) {
             if (!(client.screen instanceof TitleScreen)) return;
-            try {
-                var available = UpdateNotifications.class.getDeclaredField("available");
-                available.setAccessible(true);
-                available.set(null, new UpdateNotifications.Notice("1.6.999", "1.6.8", "26.1.2",
-                        System.getProperty("asterion.updateSmokeLoader", "fabric"), UpdateNotifications.DOWNLOADS));
-            } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+            offerUpdate("1.6.999");
         } else if (stage == 1) {
             if (!button(client, "View Asterion update").visible) throw new AssertionError("Banner hidden");
             screenshot(client, "asterion-update-main-menu.png");
@@ -68,7 +73,31 @@ final class UpdateMenuRegression {
         } else if (stage == 5) {
             if (UpdateNotifications.available() != null || button(client, "View Asterion update").visible)
                 throw new AssertionError("Dismissed update remains visible");
-            net.krodark.asterion.Asterion.LOGGER.info("ASTERION_UPDATE_MENU PASS: banner, details, download button, later, resize and dismissal");
+            offerUpdate("1.7.999");
+            client.setScreen(new AsterionSettingsScreen(client.screen));
+            press(button(client, "Interface"));
+            press(button(client, "Update notices: On"));
+            press(button(client, "Done"));
+        } else if (stage == 6) {
+            var directory = client.gameDirectory.toPath();
+            if (UpdateNotifications.isEnabled(directory))
+                throw new AssertionError("Update preference remained on");
+            try (var input = java.nio.file.Files.newInputStream(directory.resolve("config/asterion-updates.properties"))) {
+                var preferences = new java.util.Properties();
+                preferences.load(input);
+                if (!"false".equals(preferences.getProperty("enabled")) || !"1.6.999".equals(preferences.getProperty("dismissed")))
+                    throw new AssertionError("Turning notices off did not save the preference and keep the skipped version");
+            } catch (java.io.IOException error) { throw new AssertionError(error); }
+            if (client.screen.children().stream().anyMatch(child -> child instanceof UpdateMenuButton button && button.visible))
+                throw new AssertionError("Update buttons are visible with notices off");
+            client.setScreen(new AsterionSettingsScreen(client.screen));
+            press(button(client, "Interface"));
+            press(button(client, "Update notices: Off"));
+            press(button(client, "Done"));
+        } else if (stage == 7) {
+            if (!UpdateNotifications.isEnabled(client.gameDirectory.toPath()) || !button(client, "View Asterion update").visible)
+                throw new AssertionError("Turning notices back on did not restore the pending update");
+            net.krodark.asterion.Asterion.LOGGER.info("ASTERION_UPDATE_MENU PASS: banner, details, resize, dismissal and Interface setting");
             client.stop();
         }
         stage++;

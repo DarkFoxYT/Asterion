@@ -17,13 +17,17 @@ public final class ClientRenderCaches {
     private ClientRenderCaches() { }
     public static void clear() {
         FrameRenderAccess.clear();
-        com.meekdev.amnetic.client.pipeline.internal.LayerSystem.INSTANCE.dispose();
         AmneticBoneEmission.clearCaches();
         AsterionEmissiveBuffer.clearCaches();
         EmissiveBoneMesh.clearCache();
+        TextureFrameCaches.releaseAll();
+        resetWorldTargets();
+    }
+    public static void resetWorldTargets() {
+        com.meekdev.amnetic.client.post.internal.PostEffectRegistry.INSTANCE.invalidatePipelineCaches();
         AmneticPostBuffers.clearCaches();
         net.krodark.asterion.client.render.post.AsterionPostEffects.clearCameraCache();
-        TextureFrameCaches.releaseAll();
+        com.meekdev.amnetic.client.pipeline.internal.LayerSystem.INSTANCE.dispose();
     }
     public static void initialize() {
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(Asterion.id("render_caches"),

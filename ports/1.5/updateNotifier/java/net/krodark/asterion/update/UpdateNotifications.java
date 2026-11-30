@@ -8,7 +8,7 @@ import java.util.Properties;
 public final class UpdateNotifications {
     public record Notice(String version, String installed, String minecraft, String loader, String url) {}
     public static final String DOWNLOADS = "https://www.curseforge.com/minecraft/mc-mods/asterion/files";
-    private static volatile Notice available;
+    private static Notice available;
     private static boolean started;
     private static Path preferences;
     private static final Properties settings = new Properties();
@@ -16,15 +16,10 @@ public final class UpdateNotifications {
     private UpdateNotifications() {}
 
     public static synchronized void start(Path gameDirectory) {
-        if (started) return;
+        if (!isEnabled(gameDirectory) || started) return;
         started = true;
-        preferences = gameDirectory.resolve("config/asterion-updates.properties");
         Thread worker = new Thread(() -> {
             try {
-                if (Files.isRegularFile(preferences)) {
-                    try (var input = Files.newInputStream(preferences)) { settings.load(input); }
-                }
-                if (!Boolean.parseBoolean(settings.getProperty("enabled", "true"))) return;
                 Properties build = new Properties();
                 try (var input = UpdateNotifications.class.getResourceAsStream("/asterion-update.properties")) {
                     if (input == null) return;
@@ -40,8 +35,10 @@ public final class UpdateNotifications {
                 String minecraft = build.getProperty("minecraft");
                 String installed = build.getProperty("version");
                 var target = UpdateFeed.fetchRelease(loader, minecraft, installed);
-                if (target != null && !target.version().equals(settings.getProperty("dismissed"))) {
-                    available = new Notice(target.version(), installed, minecraft, loader, target.url());
+                if (target != null) {
+                    synchronized (UpdateNotifications.class) {
+                        available = new Notice(target.version(), installed, minecraft, loader, target.url());
+                    }
                 }
             } catch (Exception ignored) {
                 // Offline play and an unavailable feed must not interrupt the menu.
@@ -51,22 +48,47 @@ public final class UpdateNotifications {
         worker.start();
     }
 
-    public static Notice available() { return available; }
+    public static synchronized boolean isEnabled(Path gameDirectory) {
+        if (preferences == null) {
+            preferences = gameDirectory.resolve("config/asterion-updates.properties");
+            if (Files.isRegularFile(preferences)) {
+                try (var input = Files.newInputStream(preferences)) {
+                    settings.load(input);
+                } catch (IOException | IllegalArgumentException ignored) { }
+            }
+        }
+        return enabled();
+    }
 
-    public static void dismiss() {
-        Notice notice = available;
-        available = null;
+    public static synchronized void setEnabled(Path gameDirectory, boolean enabled) {
+        if (isEnabled(gameDirectory) == enabled) return;
+        settings.setProperty("enabled", Boolean.toString(enabled));
+        save();
+        if (enabled) start(gameDirectory);
+    }
+
+    public static synchronized Notice available() {
+        return enabled() && available != null && !available.version().equals(settings.getProperty("dismissed"))
+                ? available : null;
+    }
+
+    public static synchronized void dismiss() {
+        Notice notice = available();
         if (notice == null || preferences == null) return;
         settings.setProperty("dismissed", notice.version());
-        Thread save = new Thread(() -> {
-            try {
-                Files.createDirectories(preferences.getParent());
-                try (var output = Files.newOutputStream(preferences)) {
-                    settings.store(output, "Asterion update notifications");
-                }
-            } catch (IOException ignored) { }
-        }, "Asterion update preferences");
-        save.setDaemon(true);
-        save.start();
+        save();
+    }
+
+    private static boolean enabled() {
+        return Boolean.parseBoolean(settings.getProperty("enabled", "true"));
+    }
+
+    private static void save() {
+        try {
+            Files.createDirectories(preferences.getParent());
+            try (var output = Files.newOutputStream(preferences)) {
+                settings.store(output, "Asterion update notifications");
+            }
+        } catch (IOException ignored) { }
     }
 }

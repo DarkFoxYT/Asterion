@@ -8,6 +8,8 @@ public final class ShaderCompatibility {
     private static final Probe OPTIFINE = optifine();
     private static final boolean DISTANT_HORIZONS = present("com.seibel.distanthorizons.api.DhApi");
     private static final Probe VIVECRAFT = vivecraft();
+    private static boolean irisPipelineChanging;
+    private static boolean resetIrisTargets;
     private ShaderCompatibility() {}
 
     public static boolean externalShadersActive() {
@@ -19,7 +21,24 @@ public final class ShaderCompatibility {
     }
 
     public static boolean usesExternalWorldRendering() {
-        return vrActive() || externalShadersActive();
+        // Iris reports no active pack during teardown. Keep world passes suspended
+        // until the next render frame can discard their old targets.
+        return resetIrisTargets || vrActive() || externalShadersActive();
+    }
+
+    public static void irisPipelineDestroyed() {
+        irisPipelineChanging = true;
+        resetIrisTargets = true;
+    }
+
+    public static void irisPipelinePrepared() {
+        irisPipelineChanging = false;
+    }
+
+    public static boolean takeIrisTargetReset() {
+        if (irisPipelineChanging || !resetIrisTargets) return false;
+        resetIrisTargets = false;
+        return true;
     }
 
     public static boolean canIsolateMazeShaders() {

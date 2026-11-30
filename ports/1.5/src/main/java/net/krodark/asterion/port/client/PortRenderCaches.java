@@ -13,8 +13,13 @@ public final class PortRenderCaches {
     public static void clear() {
         PortEmissiveQueue.clearCaches();
         PortEmissiveBuffer.clearCaches();
-        PortPostBuffers.clearCaches();
         PortTextureFrameCache.clearAll();
+        resetWorldTargets();
+    }
+
+    public static void resetWorldTargets() {
+        com.meekdev.amnetic.client.post.internal.PostEffectRegistry.INSTANCE.invalidatePipelineCaches();
+        PortPostBuffers.clearCaches();
         PortDimensionEffects.clearCameraCache();
         com.meekdev.amnetic.client.pipeline.internal.LayerSystem.INSTANCE.dispose();
     }
