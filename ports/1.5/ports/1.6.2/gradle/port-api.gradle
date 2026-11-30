@@ -67,6 +67,13 @@ tasks.named('processResources').configure {
             }
         }
         if (minecraft_version == '26.3') {
+            // Amnetic assigns the first three varying locations but leaves noperspective untouched.
+            ['vsh': 'out', 'fsh': 'in'].each { extension, direction ->
+                def path = "assets/asterion/shaders/core/render_residue.${extension}"
+                def source = rootProject.file("src/main/resources/${path}").getText('UTF-8')
+                def varying = "noperspective ${direction} vec2 vScreen;"
+                new File(destinationDir, path).setText(source.replace(varying, "layout(location = 3) ${varying}"), 'UTF-8')
+            }
             fileTree(destinationDir).matching { include 'data/asterion/**/biome_modifier/*.json' }.files.each { resource ->
                 def modifier = new groovy.json.JsonSlurper().parse(resource)
                 if (modifier.type?.endsWith(':add_spawns')) {

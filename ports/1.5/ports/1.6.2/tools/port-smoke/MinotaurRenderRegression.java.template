@@ -1,0 +1,68 @@
+package net.krodark.asterion.test;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.krodark.asterion.Asterion;
+import net.krodark.asterion.client.MinotaurBodyPicking;
+import net.krodark.asterion.client.PeripheralWitnessController;
+import net.krodark.asterion.client.render.BossGroundTelegraphRenderer;
+import net.krodark.asterion.entity.MinotaurEntity;
+import net.krodark.asterion.network.BossTelegraphPayload;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.phys.Vec3;
+
+final class MinotaurRenderRegression {
+    private static final int BOSS_PHASE = MinotaurEntity.BehaviorPhase.BOSS.ordinal();
+    private static int renderedTicks;
+    private static boolean started;
+    private static boolean entered;
+
+    static void tick(Minecraft client) {
+        var labyrinth = ResourceKey.create(Registries.DIMENSION, Asterion.id("labyrinth"));
+        if (!started) {
+            started = true;
+            client.options.improvedTransparency().set(Boolean.getBoolean("asterion.minotaurRenderSmoke.oit"));
+            var server = client.getSingleplayerServer();
+            server.execute(() -> {
+                var level = server.getLevel(labyrinth);
+                for (int x = -1; x <= 0; x++) {
+                    for (int z = -1; z <= 0; z++) level.getChunk(x, z);
+                }
+                var source = server.createCommandSourceStack().withLevel(level);
+                var commands = server.getCommands();
+                commands.performPrefixedCommand(source, "fill -8 149 -4 8 156 14 minecraft:air");
+                commands.performPrefixedCommand(source, "fill -8 149 -4 8 149 14 minecraft:stone");
+                commands.performPrefixedCommand(source, "tp @a 0.5 150 0.5 0 0");
+                commands.performPrefixedCommand(source, "summon asterion:minotaur 0.5 150 7.5 "
+                        + "{NoAI:1b,Silent:1b,Rotation:[180f,0f],asterion_behavior_phase:" + BOSS_PHASE + "}");
+            });
+        }
+        if (!client.level.dimension().equals(labyrinth)) return;
+        if (!entered) {
+            entered = true;
+            PeripheralWitnessController.command("theseus clear");
+        }
+        for (var entity : client.level.entitiesForRendering()) {
+            if (!(entity instanceof MinotaurEntity boss) || boss.behaviorPhase() != MinotaurEntity.BehaviorPhase.BOSS
+                    || MinotaurBodyPicking.body(boss) == null) continue;
+            if (++renderedTicks == 20) {
+                BossGroundTelegraphRenderer.receive(new BossTelegraphPayload(new Vec3(0.5, 150, 5.5),
+                        new Vec3(0, 0, -1), 3, 120, BossTelegraphPayload.TARGET_CIRCLE, boss.getId(), 0, 0, 0.6F));
+            }
+            if (renderedTicks == 45) PeripheralWitnessController.command("theseus test 1");
+            if (renderedTicks == 80) {
+                if (BossGroundTelegraphRenderer.activeCount() != 1) throw new AssertionError("No boss attack warning");
+                if (PeripheralWitnessController.visibleWitnesses().stream().noneMatch(witness -> witness.appearance > 0.01F))
+                    throw new AssertionError("No visible render residue");
+                Asterion.LOGGER.info("ASTERION_MINOTAUR_RENDER PASS: boss, attack warning, and render residue, backend={}, OIT={}",
+                        RenderSystem.getDevice().getDeviceInfo().backendName(), client.options.improvedTransparency().get());
+                Screenshot.grab(client.gameDirectory, "labyrinth-minotaur.png", client.gameRenderer.mainRenderTarget(), 1,
+                        message -> Asterion.LOGGER.info("ASTERION_MINOTAUR_SCREENSHOT {}", message.getString()));
+            }
+            if (renderedTicks == 95) client.stop();
+            return;
+        }
+    }
+}

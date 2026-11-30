@@ -1,7 +1,13 @@
 package net.krodark.asterion.client.render;
 
+//? if <26.3 {
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.krodark.asterion.mixin.RenderTypeFactory;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+//? } else {
+/*import net.minecraft.client.renderer.rendertype.RenderTypes;
+*///? }
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -9,8 +15,6 @@ import net.krodark.asterion.Asterion;
 import net.krodark.asterion.network.BossTelegraphPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,10 +29,14 @@ import java.util.Map;
 
 
 public final class BossGroundTelegraphRenderer {
+    //? if >=26.3 {
+    /*private static final RenderType SURFACE = RenderTypes.debugQuads();
+    *///? } else {
     private static final RenderType SURFACE = RenderTypeFactory.create("asterion/boss_ground_warning",
             RenderSetup.builder(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
                     .withLocation(Asterion.id("pipeline/boss_ground_warning")).withCull(false).build())
                     .createRenderSetup());
+    //? }
     private static final Map<Integer, Warning> WARNINGS = new LinkedHashMap<>();
     private static final Map<Integer, Warning> SCARS = new LinkedHashMap<>();
     private static ClientLevel trackedLevel;

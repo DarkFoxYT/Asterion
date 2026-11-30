@@ -27,7 +27,7 @@ def testOutput = layout.buildDirectory.dir('generated/port-smoke')
 def testGenerate = tasks.register('generatePortSmoke', Sync) {
     from(rootProject.file('tools/port-smoke')) {
         include '*.template'
-        if (minecraft_version != '26.3') exclude 'PortalLightRegression.java.template'
+        if (minecraft_version != '26.3') exclude 'PortalLightRegression.java.template', 'MinotaurRenderRegression.java.template'
         rename { it.replace('.template', '') }
     }
     from(rootProject.file('src/polishSmoke/java/net/krodark/asterion/test/FloorHotfixRegression.java'))
@@ -67,7 +67,10 @@ def testGenerate = tasks.register('generatePortSmoke', Sync) {
         source.text = source.getText('UTF-8').replace('__NATIVE_LIGHT_TICK__',
                 minecraft_version == '26.3' ? 'NativeLightRegression.tick(client);' : '')
         source.text = source.getText('UTF-8').replace('__PORTAL_LIGHT_CHECK__',
-                minecraft_version == '26.3' ? 'if (Boolean.getBoolean("asterion.portalLightSmoke")) { PortalLightRegression.tick(client); return; }' : '')
+                minecraft_version == '26.3' ? '''
+                    if (Boolean.getBoolean("asterion.minotaurRenderSmoke")) { MinotaurRenderRegression.tick(client); return; }
+                    if (Boolean.getBoolean("asterion.portalLightSmoke")) { PortalLightRegression.tick(client); return; }
+                ''' : '')
         source.text = source.getText('UTF-8').replace('__ENCHANTMENT_MODE__', project.hasProperty('enchantmentSmoke').toString())
         def bootstrap = 'package net.krodark.asterion.test;\n'
         def metadataDir = new File(testOutput.get().asFile, 'resources')

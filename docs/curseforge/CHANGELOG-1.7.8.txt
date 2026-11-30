@@ -1,0 +1,4 @@
+Asterion 1.7.8 · Minecraft 26.3
+
+- Fixed a crash when the Minotaur's attack warning appears in the Labyrinth. The warning uses Minecraft's translucent render pipeline on OpenGL and Vulkan. [GitHub #16](https://github.com/DarkFoxYT/Asterion/issues/16)
+- Fixed a shader compilation crash when the Labyrinth's render-residue effect appears at the edge of the screen.
