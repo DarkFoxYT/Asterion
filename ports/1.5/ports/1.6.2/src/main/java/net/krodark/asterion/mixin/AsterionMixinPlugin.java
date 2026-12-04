@@ -11,6 +11,16 @@ import org.spongepowered.asm.service.MixinService;
 public final class AsterionMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        switch (mixinClassName) {
+            case "net.krodark.asterion.mixin.GeckoAnimationCacheMixin",
+                 "net.krodark.asterion.mixin.GeckoAnimationFrameAccessor",
+                 "net.krodark.asterion.mixin.GeckoInterpolationBufferAccessor",
+                 "net.krodark.asterion.mixin.GeckoTextureCacheLifecycleMixin",
+                 "net.krodark.asterion.mixin.TextureUsageMixin":
+                // GeckoLib 5.5.8 replaced the interpolation backend. The cache and
+                // its accessors must either target the old backend together or defer to GeckoLib.
+                return present("com.geckolib.renderer.texture.GeckoLibAnimatedTexture$AnimationInfo$InterpolationData");
+        }
         if (targetClassName.startsWith("net.irisshaders.") || targetClassName.startsWith("net.coderbot.iris.")
                 || targetClassName.startsWith("net.optifine.") || targetClassName.startsWith("net.caffeinemc.")
                 || targetClassName.startsWith("me.jellysquid.mods.sodium.")) {
